@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Results Dashboard</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+/* 🤖 Chatbot Styles */
+.ai-btn {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  padding: 12px 16px;
+  background: #00ff88;
+  border: none;
+  border-radius: 50px;
+  cursor: pointer;
+}
+
+.chat-window {
+  position: fixed;
+  bottom: 80px;
+  right: 20px;
+  width: 320px;
+  height: 420px;
+  background: #111;
+  border-radius: 10px;
+  display: none;
+  flex-direction: column;
+}
+
+.chat-header {
+  background: #00ff88;
+  padding: 10px;
+  display: flex;
+  justify-content: space-between;
+}
+
+.chat-messages {
+  flex: 1;
+  padding: 10px;
+  overflow-y: auto;
+  color: white;
+}
+
+.chat-input {
+  display: flex;
+}
+
+.chat-input input {
+  flex: 1;
+  padding: 8px;
+}
+
+.chat-input button {
+  padding: 8px;
+}
+
+.suggestions {
+  padding: 5px;
+}
+
+.suggestions button {
+  margin: 3px;
+  padding: 5px;
+  font-size: 12px;
+  cursor: pointer;
+}
+</style>
+
+</head>
+
+<body>
+
+<div class="web-results-container" id="reportContent">
+
+  <h1 class="dashboard-title">Digital Health and Eco Impact Analyzer</h1>
+  <p id="reportDate"></p>
+
+  <div class="results-row">
+
+    <!-- HEALTH -->
+    <div class="result-card">
+      <h2>Health Score</h2>
+      <div class="circle-score" id="healthCircle">0<span>/100</span></div>
+      <h3 id="healthLevel"></h3>
+      <p id="healthAnalysis"></p>
+    </div>
+
+    <!-- ECO -->
+    <div class="result-card">
+      <h2>Eco Score</h2>
+      <div class="circle-score" id="ecoCircle">0<span>/100</span></div>
+      <h3 id="carbonLevel"></h3>
+      <p id="carbonAnalysis"></p>
+    </div>
+
+  </div>
+
+  <!-- CHART -->
+  <div class="result-card">
+    <h2>Impact Visualization</h2>
+    <canvas id="impactChart"></canvas>
+  </div>
+
+  <!-- OVERALL -->
+  <div class="result-card">
+    <h2>Overall Assessment</h2>
+    <p id="overallText"></p>
+  </div>
+
+  <!-- RECOMMENDATIONS -->
+  <div class="result-card">
+    <h2>Recommendations</h2>
+    <ul id="recommendations"></ul>
+  </div>
+
+</div>
+
+<div style="text-align:center; margin:20px;">
+  <button onclick="downloadPDF()">Download Report (PDF)</button>
+</div>
+
+<script src="calculateImpact.js"></script>
+
+<script>
+
+const API_KEY = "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";  // 🔥 paste your real key here
+document.addEventListener("DOMContentLoaded", () => {
+
+// DATE
+document.getElementById("reportDate").innerText =
+  "Generated on: " + new Date().toDateString();
+
+// DATA
+const result = getImpactResults();
+if (!result) return;
+
+let health = result.healthScore;
+let eco = 100 - result.carbonScore;
+
+// ANIMATION
+function animate(id, val) {
+  let i = 0;
+  let interval = setInterval(() => {
+    i++;
+    document.getElementById(id).innerHTML = i + "<span>/100</span>";
+    if (i >= val) clearInterval(interval);
+  }, 20);
+}
+
+// HEALTH TEXT
+let healthText = health >= 80 ? "Excellent"
+  : health >= 50 ? "Moderate"
+  : "Poor";
+
+document.getElementById("healthLevel").innerText = healthText;
+
+// ECO TEXT
+let ecoText = eco >= 80 ? "Eco Friendly"
+  : eco >= 50 ? "Average"
+  : "Poor";
+
+document.getElementById("carbonLevel").innerText = ecoText;
+
+animate("healthCircle", health);
+animate("ecoCircle", eco);
+
+// CHART
+new Chart(document.getElementById("impactChart"), {
+  type: 'bar',
+  data: {
+    labels: ['Health', 'Eco'],
+    datasets: [{ data: [health, eco] }]
+  },
+  options: { scales: { y: { max: 100 } } }
+});
+
+// PDF
+window.downloadPDF = async function () {
+  const { jsPDF } = window.jspdf;
+  const element = document.getElementById("reportContent");
+
+  element.style.background = "#fff";
+  element.style.color = "#000";
+
+  const canvas = await html2canvas(element, { scale: 1 });
+  const img = canvas.toDataURL("image/jpeg", 0.7);
+
+  const pdf = new jsPDF();
+  pdf.addImage(img, 'JPEG', 10, 10, 190, 0);
+  pdf.save("report.pdf");
+
+  element.style.background = "";
+  element.style.color = "";
+};
+
+// 🤖 CHATBOT
+
+document.getElementById("aiBtn").onclick = () =>
+  document.getElementById("chatWindow").style.display = "flex";
+
+document.getElementById("closeChat").onclick = () =>
+  document.getElementById("chatWindow").style.display = "none";
+
+document.getElementById("sendBtn").onclick = send;
+
+async function send(text = null) {
+  let input = document.getElementById("userInput");
+  let msg = text || input.value;
+
+  if (!msg) return;
+
+  add("You: " + msg);
+  input.value = "";
+
+  const data = JSON.parse(localStorage.getItem("impactData"));
+
+  const prompt = `
+User Data:
+Screen Time: ${data.screenTime} hours
+Night Usage: ${data.nightUsage}
+Device: ${data.device}
+Internet Usage: ${data.internet}
+
+User Question:
+${msg}
+
+Give a short helpful answer.
+`;
+
+  try {
+    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + API_KEY,
+        "HTTP-Referer": "http://localhost",
+        "X-Title": "Digital Impact App"
+      },
+      body: JSON.stringify({
+        model: "meta-llama/llama-3-8b-instruct:free",  // ✅ FIXED
+        messages: [
+          { role: "user", content: prompt }
+        ]
+      })
+    });
+
+    const r = await res.json();
+    console.log("FULL RESPONSE:", r);
+
+    if (r.error) {
+      add("AI Error: " + r.error.message);
+      return;
+    }
+
+    let reply = "No response"; // ✅ FIXED
+
+    if (r.choices && r.choices.length > 0) {
+      reply = r.choices[0].message.content;
+    }
+
+    add("AI: " + reply);
+
+  } catch (err) {
+    console.error(err);
+    add("AI: Failed to connect");
+  }
+}
+
+function add(t){
+  let d = document.createElement("div");
+  d.innerText = t;
+  document.getElementById("chatMessages").appendChild(d);
+}
+
+// Suggestions
+let q = [
+  "Is my screen time safe?",
+  "How to improve health score?",
+  "How to reduce eco impact?"
+];
+
+q.forEach(s=>{
+  let b=document.createElement("button");
+  b.innerText=s;
+  b.onclick=()=>send(s);
+  document.getElementById("suggestions").appendChild(b);
+});
+
+});
+
+</script>
+
+<!-- CHAT UI -->
+<button id="aiBtn" class="ai-btn">🤖 Ask AI</button>
+
+<div id="chatWindow" class="chat-window">
+  <div class="chat-header">
+    AI Assistant <span id="closeChat">✖</span>
+  </div>
+  <div id="chatMessages" class="chat-messages"></div>
+  <div id="suggestions" class="suggestions"></div>
+  <div class="chat-input">
+    <input id="userInput">
+    <button id="sendBtn">Send</button>
+  </div>
+</div>
+
+</body>
+</html>

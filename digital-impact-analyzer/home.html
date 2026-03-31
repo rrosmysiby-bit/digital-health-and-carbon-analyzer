@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Digital Usage Assessment</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+
+</head>
+
+<body>
+
+<!-- ================= TOP BAR ================= -->
+<div class="top-bar">
+  <div class="user-info">
+    <span class="greeting">Welcome,</span>
+    <span id="welcomeUser" class="username"></span>
+  </div>
+  <button id="logoutBtn">Logout</button>
+</div>
+
+<!-- ================= DASHBOARD ================= -->
+<div class="dashboard-container">
+
+  <h2 class="dashboard-title">Digital Usage Assessment</h2>
+  <p class="subtitle">Fill in your daily usage details</p>
+
+  <!-- Screen Time -->
+  <div class="input-card">
+    <label>Daily Screen Time</label>
+    <input type="number" id="screenTime" min="0" max="24" placeholder="Enter hours (e.g. 6)">
+  </div>
+
+  <!-- Night Usage -->
+  <div class="input-card">
+    <label>Night-time Usage</label>
+    <p class="card-description">Do you use devices after 10 PM?</p>
+    <div class="toggle-group" id="nightUsage">
+      <button data-value="yes">Yes</button>
+      <button data-value="no">No</button>
+    </div>
+  </div>
+
+  <!-- ✅ NEW: Break Usage -->
+  <div class="input-card">
+    <label>Break Pattern</label>
+    <p class="card-description">Do you take breaks while using devices?</p>
+    <div class="toggle-group" id="breakUsage">
+      <button data-value="none">No breaks</button>
+      <button data-value="short">Short breaks (5–10 min)</button>
+      <button data-value="good">Proper breaks (20+ min)</button>
+    </div>
+  </div>
+
+  <!-- Device Type -->
+  <div class="input-card">
+    <label>Primary Device Type</label>
+    <div class="toggle-group" id="deviceType">
+      <button data-value="Smartphone">📱 Smartphone</button>
+      <button data-value="Laptop">💻 Laptop</button>
+      <button data-value="Tablet">📲 Tablet</button>
+      <button data-value="Desktop">🖥 Desktop</button>
+    </div>
+  </div>
+
+  <!-- Internet Usage -->
+  <div class="input-card">
+    <label>Daily Internet Usage</label>
+    <div class="toggle-group" id="internetUsage">
+      <button data-value="Low">Low (&lt;1GB/day)</button>
+      <button data-value="Medium">Medium (1–3GB/day)</button>
+      <button data-value="High">High (&gt;3GB/day)</button>
+    </div>
+  </div>
+
+  <p class="error" id="formError"></p>
+
+  <button class="primary-btn" id="analyzeBtn">
+    ⚡ Analyze Impact
+  </button>
+
+</div>
+
+<script>
+
+// ================= USER NAME =================
+let username = localStorage.getItem("username");
+
+if (username) {
+  username = username.charAt(0).toUpperCase() + username.slice(1);
+} else {
+  username = "User";
+}
+
+document.getElementById("welcomeUser").innerText = username;
+
+// ================= TOGGLE LOGIC =================
+let selectedNightUsage = "";
+let selectedDevice = "";
+let selectedInternet = "";
+let selectedBreaks = "";
+
+// reusable toggle
+function setupToggle(groupId, callback) {
+  const buttons = document.querySelectorAll(`#${groupId} button`);
+
+  buttons.forEach(btn => {
+    btn.addEventListener("click", () => {
+      buttons.forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      callback(btn.getAttribute("data-value"));
+    });
+  });
+}
+
+// apply
+setupToggle("nightUsage", val => selectedNightUsage = val);
+setupToggle("deviceType", val => selectedDevice = val);
+setupToggle("internetUsage", val => selectedInternet = val);
+setupToggle("breakUsage", val => selectedBreaks = val);
+
+// ================= ANALYZE =================
+document.getElementById("analyzeBtn").addEventListener("click", () => {
+
+  const screenTime = Number(document.getElementById("screenTime").value);
+  const error = document.getElementById("formError");
+
+  // ✅ VALIDATION
+  if (!screenTime || !selectedNightUsage || !selectedDevice || !selectedInternet || !selectedBreaks) {
+    error.innerText = "Please fill all fields!";
+    return;
+  }
+
+  if (screenTime < 0 || screenTime > 24) {
+    error.innerText = "Invalid input! Screen time must be between 0 and 24 hours.";
+    return;
+  }
+
+  error.innerText = "";
+
+  // ================= SAVE =================
+  const userData = {
+    screenTime: screenTime,
+    nightUsage: selectedNightUsage,
+    breaks: selectedBreaks,   // ✅ NEW
+    device: selectedDevice,
+    internet: selectedInternet
+  };
+
+  localStorage.setItem("impactData", JSON.stringify(userData));
+
+  // ================= REDIRECT =================
+  window.location.href = "results.html";
+
+});
+
+// ================= LOGOUT =================
+document.getElementById("logoutBtn").addEventListener("click", () => {
+  localStorage.removeItem("loggedInUser");
+  window.location.href = "index.html";
+});
+
+</script>
+</body>
+</html>

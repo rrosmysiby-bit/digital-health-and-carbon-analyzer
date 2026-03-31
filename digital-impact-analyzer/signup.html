@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign Up - Digital Impact Analyzer</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+
+</head>
+
+<body class="auth-page">
+
+<div class="auth-container">
+
+  <div class="logo">
+    <img src="logo.png" alt="Digital Impact Logo">
+  </div>
+
+  <h1>Create Account</h1>
+  <p class="subtitle">Start tracking your digital impact</p>
+
+  <form id="signupForm">
+    <input type="text" id="signupName" placeholder="Full Name" required>
+    <input type="email" id="signupEmail" placeholder="Email" required>
+    <input type="password" id="signupPassword" placeholder="Password" required>
+    <input type="password" id="signupConfirm" placeholder="Confirm Password" required>
+    <p class="error" id="signupError"></p>
+    <button type="submit" class="primary-btn">Create Account</button>
+  </form>
+
+  <p class="switch-text">
+    Already have an account?
+    <span onclick="window.location.href='index.html'">Login</span>
+  </p>
+
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
